@@ -6,6 +6,7 @@ from settings import intrinsic_matrices, distortion_coefs
 from pseyepy import Camera, cam_count, Stream
 from Singleton import Singleton
 from KalmanFilter import KalmanFilter
+from unittest.mock import patch, MagicMock
 from helpers import (
     find_point_correspondance_and_object_points,
     locate_objects,
@@ -67,7 +68,7 @@ class MocapSystem:
 
         self.kalman_filter = KalmanFilter(1)
         self.socketio = None
-        self.initialize_cameras(DEFAULT_FPS)
+        self.initialize_cameras(DEFAULT_FPS, use_mock=True)
         self.kernel = np.array(
                 [
                     [-2, -1, -1, -1, -2],
@@ -78,23 +79,47 @@ class MocapSystem:
                 ]
             )    
 
-    def initialize_cameras(self, target_fps):
+    def initialize_cameras(self, target_fps, use_mock=False):
         print("\nInitializing cameras")
         try:
-            self.cameras = Camera(
-                fps=target_fps, resolution=Camera.RES_SMALL, colour=True, gain=1, exposure=50
-            )
-            self.capture_mode = Modes.ImageProcessing
-        except:
-            self.capture_mode = Modes.CamerasNotFound
+            if use_mock:
+                from unittest.mock import MagicMock
+                self.cameras = MagicMock()
+                self.num_cameras = 2
+                self.capture_mode = Modes.ImageProcessing
+                print(f"[MOCK] Pretending to find 2 cameras")
+            else:
+                self.cameras = Camera(
+                    fps=target_fps, resolution=Camera.RES_SMALL, colour=True, gain=1, exposure=50
+                )
+                self.num_cameras = cam_count()
+                self.capture_mode = Modes.ImageProcessing
 
-        if self.capture_mode >= Modes.CamerasFound:
-            self.num_cameras = cam_count()
-            print(f"{self.num_cameras} cameras found")
-            if ADVANCED_BA == True:
-                self._calculate_optimal_matrices()
-        else:
-            print(f"Failed to find cameras, please check connections")
+            if self.capture_mode >= Modes.CamerasFound:
+                print(f"{self.num_cameras} cameras found")
+                if ADVANCED_BA:
+                    self._calculate_optimal_matrices()
+        except Exception as e:
+            self.capture_mode = Modes.CamerasNotFound
+            print(f"Failed to find cameras, please check connections. Error: {e}")
+
+    # def initialize_cameras(self, target_fps):
+    #     print("\nInitializing cameras")
+    #     try:
+    #         self.cameras = Camera(
+    #             fps=target_fps, resolution=Camera.RES_SMALL, colour=True, gain=1, exposure=50
+    #         )
+    #         self.capture_mode = Modes.ImageProcessing
+    #     except:
+    #         self.capture_mode = Modes.CamerasNotFound
+
+    #     if self.capture_mode >= Modes.CamerasFound:
+    #         self.num_cameras = cam_count()
+    #         print(f"{self.num_cameras} cameras found")
+    #         if ADVANCED_BA == True:
+    #             self._calculate_optimal_matrices()
+    #     else:
+    #         print(f"Failed to find cameras, please check connections")
 
     def end(self):
         self.cameras.end()
