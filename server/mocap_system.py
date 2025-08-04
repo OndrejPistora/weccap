@@ -84,11 +84,13 @@ class MocapSystem:
         print("\nInitializing cameras")
         try:
             if simulation:
-                self.cameras, self.num_cameras = SimulatedCameras(target_fps)
+                self.cameras = SimulatedCameras(target_fps)
+                self.num_cameras = self.cameras.num_cams  # access property directly
             else:
-                self.cameras = PsyepyCameras(target_fps)    
+                self.cameras = PsyepyCameras(target_fps)  
+                self.num_cameras = self.cameras.num_cams  
 
-            self.capture_mode = Modes.ImageProcessing
+            self.capture_mode = Modes.CamerasFound
 
             if self.capture_mode >= Modes.CamerasFound:
                 print(f"{self.num_cameras} cameras found")
