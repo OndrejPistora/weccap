@@ -1,1 +1,2 @@
 ADVANCED_BA = True
+SIMULATION = True

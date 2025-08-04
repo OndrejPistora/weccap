@@ -17,7 +17,7 @@ from helpers import (
     camera_intrinsics_to_serializable,
     camera_distortion_to_serializable
 )
-from flags import ADVANCED_BA
+from flags import ADVANCED_BA, SIMULATION
 
 DEFAULT_FPS = 125
 
@@ -69,7 +69,7 @@ class MocapSystem:
 
         self.kalman_filter = KalmanFilter(1)
         self.socketio = None
-        self.initialize_cameras(DEFAULT_FPS, simulation=True)
+        self.initialize_cameras(DEFAULT_FPS, simulation=SIMULATION)
         self.kernel = np.array(
                 [
                     [-2, -1, -1, -1, -2],
