@@ -26,10 +26,14 @@ This should install all dependencies and start the server. Check the output and 
 
 In another terminal, start the UI. Change direction in `/ui` and run:
 
+
+```
+yarn install
+```
+
 ```
 yarn run dev
 ```
-
 
 ## How to use
 
