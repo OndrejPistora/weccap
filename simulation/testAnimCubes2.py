@@ -63,7 +63,7 @@ if __name__ == "__main__":
     world.animate(1)
     delay(1)
 
-    node2.apply_transform(pytr.concat(Rx(90), Ry(90), Rz(90)))
+    # node2.apply_transform(pytr.concat(Rx(90), Ry(90), Rz(90)))
     world.animate(1)
     delay(1)
 
