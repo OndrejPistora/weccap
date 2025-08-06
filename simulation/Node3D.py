@@ -120,23 +120,23 @@ def T(x, y, z):
     return pytr.transform_from(np.eye(3), [x, y, z])
 
 def Rx(rx):
-    rot = pyr.active_matrix_from_intrinsic_euler_xyx(np.radians([rx, 0, 0]))
+    rot = pyr.matrix_from_euler("xyx", rx, 0, 0, extrinsic=False)
     return pytr.transform_from(rot, np.zeros(3))
 
 def Ry(ry):
-    rot = pyr.active_matrix_from_intrinsic_euler_xyx(np.radians([0, ry, 0]))
+    rot = pyr.matrix_from_euler("xyx", 0, ry, 0, extrinsic=False)
     return pytr.transform_from(rot, np.zeros(3))
 
 def Rz(rz):
-    rot = pyr.active_matrix_from_intrinsic_euler_xyx(np.radians([0, 0, rz]))
+    rot = pyr.matrix_from_euler("xyx", 0, 0, rz, extrinsic=False)
     return pytr.transform_from(rot, np.zeros(3))
 
 def R(rx, ry, rz):
-    rot = pyr.active_matrix_from_intrinsic_euler_xyx(np.radians([rx, ry, rz]))
+    rot = pyr.matrix_from_euler("xyx", rx, ry, rz, extrinsic=False)
     return pytr.transform_from(rot, np.zeros(3))
 
 def TR(x, y, z, rx, ry, rz):
-    rot = pyr.active_matrix_from_intrinsic_euler_xyx(np.radians([rx, ry, rz]))
+    rot = pyr.matrix_from_euler("xyx", rx, ry, rz, extrinsic=False)
     return pytr.transform_from(rot, [x, y, z])
 
 if __name__ == "__main__":
@@ -161,10 +161,10 @@ if __name__ == "__main__":
 
     # Setup nodes and objects
     world = World3D()
-    cube0 = Cube(world, 1)
+    cube0 = Cube(world, 1.4)
     
     node1 = Node3D(world)
-    cube1 = Cube(node1, 1)
+    cube1 = Cube(node1, 1.2)
 
     node2 = Node3D(node1)
     cube2 = Cube(node2, 1)
@@ -181,13 +181,13 @@ if __name__ == "__main__":
     node1.apply_transform(pytr.transform_from(np.eye(3), [0, 0, 2]))
     world.animate(2)
 
-    node1.apply_transform(pytr.transform_from(pyr.active_matrix_from_intrinsic_euler_xyx(np.radians([90, 0, 0])), np.zeros(3)))
+    node1.apply_transform(pytr.transform_from(pyr.matrix_from_euler("xyx", 90, 0, 0, extrinsic=False), np.zeros(3)))
     world.animate(2)
 
     node2.apply_transform(pytr.transform_from(np.eye(3), [0, 0, 2]))
     world.animate(2)
 
-    node1.apply_transform(pytr.transform_from(pyr.active_matrix_from_intrinsic_euler_xyx(np.radians([-90, 0, 0])), np.zeros(3)))
+    node1.apply_transform(pytr.transform_from(pyr.matrix_from_euler("xyx", -90, 0, 0, extrinsic=False), np.zeros(3)))
     world.animate(2)
 
     input("Press [enter] to exit.")
