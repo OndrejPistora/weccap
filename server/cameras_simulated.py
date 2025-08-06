@@ -24,8 +24,8 @@ class SimulatedCameras(CamerasInterface):
             sim_dots = True
             if sim_dots:
                 for dot in range(self.num_dots):
-                    x = int(width // 2 + 50 * np.sin(self.t + cam + dot))
-                    y = int(height // 2 + 50 * np.cos(self.t + cam + dot))
+                    x = int(width // 2 + 50 * np.sin(self.t/10 + cam + dot))
+                    y = int(height // 2 + 50 * np.cos(self.t/10 + cam + dot))
                     cv.circle(frame, (x, y), 4, (0, 255, 0), -1)  # green dot
             frames.append(frame)
         self.t += 0.1
