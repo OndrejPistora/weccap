@@ -96,6 +96,43 @@ class Poly3D():
     def _update_animation(self, _, parent_matrix44):
         self.update(parent_matrix44)
 
+class Camera3D(Node3D):
+    def __init__(self, parent, fov_deg=60, aspect=3/4, near=0.1, far=5.0):
+        super().__init__(parent)
+        self.fov = np.radians(fov_deg)
+        self.aspect = aspect
+        self.near = near
+        self.far = far
+
+    def add_to_axes(self, ax):
+        # Visualize a camera frustum as lines in 3D space
+        h = np.tan(self.fov / 2) * self.far
+        w = h * self.aspect
+
+        points = np.array([
+            [0, 0, 0],  # camera origin
+            [-w, -h, self.far],
+            [ w, -h, self.far],
+            [ w,  h, self.far],
+            [-w,  h, self.far]
+        ])
+
+        lines = [
+            (0, 1), (0, 2), (0, 3), (0, 4),  # lines from origin
+            (1, 2), (2, 3), (3, 4), (4, 1)   # box
+        ]
+
+        points *= 0.1  # scale down the camera frustum
+        points_h = np.hstack([points, np.ones((5, 1))])
+        transformed = (self.transform @ points_h.T).T[:, :3]
+
+        for i, j in lines:
+            ax.plot(
+                [transformed[i, 0], transformed[j, 0]],
+                [transformed[i, 1], transformed[j, 1]],
+                [transformed[i, 2], transformed[j, 2]],
+                color="cyan"
+            )
 class Cube(Poly3D):
     def __init__(self, parent, size):
         size = size/2

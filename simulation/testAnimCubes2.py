@@ -3,7 +3,7 @@ import pytransform3d.rotations as pyr
 import numpy as np
 import matplotlib.pyplot as plt
 from pyquaternion import Quaternion
-from Node3D import Node3D, World3D, Cube, draw_plt, Tx, Ty, Tz, Rx, Ry, Rz, T, R, TR 
+from Node3D import Node3D, World3D, Cube, Camera3D, draw_plt, Tx, Ty, Tz, Rx, Ry, Rz, T, R, TR 
 from helpers import delay
 
 if __name__ == "__main__":
@@ -14,7 +14,7 @@ if __name__ == "__main__":
 
     # Set initial plot limits
     ax.set_xlim([-1, 9])
-    ax.set_ylim([-2, 2])
+    ax.set_ylim([-6, 2])
     ax.set_zlim([0, 3])
     ax.set_aspect('equal', adjustable='box')
 
@@ -36,14 +36,16 @@ if __name__ == "__main__":
     node3 = Node3D(world)
     cube3 = Cube(node3, 1)
 
-    node4 = Node3D(world)
-    cube4 = Cube(node4, 1)
+    # Camera setup
+    camera = Camera3D(world)
+    camera.set_transform(T(3, -5, 1))
+    camera.apply_transform(Rx(-90))
+    camera.add_to_axes(ax)
 
     # Set transformations
     node1.set_transform(Tx(2))
     node2.set_transform(Tx(4))
     node3.set_transform(Tx(6))
-    node4.set_transform(Tx(8))
 
     # Add to axes
     world.update()
@@ -63,18 +65,12 @@ if __name__ == "__main__":
     world.animate(1)
     delay(1)
 
-    # node2.apply_transform(pytr.concat(Rx(90), Ry(90), Rz(90)))
+    node2.apply_transform(Rx(90) @ Ry(90) @ Rz(90))
     world.animate(1)
     delay(1)
 
-    node3.apply_transform(Rx(90) @ Ry(90) @ Rz(90))
+    node3.apply_transform(TR(0, 0, 0, 90, 90, 90))
     world.animate(1)
     delay(1)
-
-    node4.apply_transform(TR(0, 0, 0, 90, 90, 90))
-    world.animate(1)
-    delay(1)
-
-    # print(Tz(2) @ Rx(90))
 
     input("Press [enter] to exit.")
