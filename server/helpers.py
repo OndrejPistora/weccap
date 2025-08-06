@@ -347,6 +347,9 @@ def drawlines(img1, lines):
     for r in lines:
         if np.isnan(r[1]) or np.isnan(r[2]):
             continue
+        if not np.isfinite(r[1]) or r[1] == 0:
+            print("⚠️ Skipping epiline with invalid r[1]:", r)
+            continue
         x0, y0 = map(int, [0, -r[2] / r[1]])
         x1, y1 = map(int, [c, -(r[2] + r[0] * c) / r[1]])
         img1 = cv.line(img1, (x0, y0), (x1, y1), color, 1)
