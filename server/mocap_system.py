@@ -123,13 +123,20 @@ class MocapSystem:
     def state(self):
         return {
             "mode": self.capture_mode, 
-            "camera_poses": self.camera_poses,
-            "to_world_coords_matrix": self.to_world_coords_matrix,
+            "camera_poses": self._to_list_safe(self.camera_poses),
+            "to_world_coords_matrix": self._to_list_safe(self.to_world_coords_matrix),
             "intrinsic_matrices": camera_intrinsics_to_serializable(self.intrinsic_matrices),
             "distortion_coefs": camera_distortion_to_serializable(self.distortion_coefs),
-            "exposure": self.cameras.exposure if self.cameras else 0,
-            "gain": self.cameras.gain if self.cameras else 0
+            "exposure": self._to_list_safe(self.cameras.exposure) if self.cameras else 0,
+            "gain": self._to_list_safe(self.cameras.gain) if self.cameras else 0
         }
+
+    def _to_list_safe(self, val):
+        if isinstance(val, np.ndarray):
+            return val.tolist()
+        elif isinstance(val, list):
+            return [v.tolist() if isinstance(v, np.ndarray) else v for v in val]
+        return val
 
     def set_camera_intrinsics(self, intrinsic_matrices, distortion_coefs):
         self.intrinsic_matrices = intrinsic_matrices
