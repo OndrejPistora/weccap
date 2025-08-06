@@ -1,4 +1,9 @@
-def draw_axes(ax, matrix, label="", length=0.5):
+import time
+
+def delay(seconds):
+    time.sleep(seconds)
+
+def quivers(ax, matrix, label="", length=0.5):
     origin = matrix[:3, 3]
     x_axis = matrix[:3, 0] * length
     y_axis = matrix[:3, 1] * length

@@ -5,7 +5,8 @@ from mpl_toolkits.mplot3d.art3d import Poly3DCollection
 from pyrr import Quaternion, Matrix33, Matrix44, Vector3
 import matplotlib.pyplot as plt
 
-
+def rad(deg):
+    return np.deg2rad(deg)
 
 def draw_plt(sleep = 0.001):
     plt.draw()
@@ -106,7 +107,6 @@ class Cube(Poly3D):
         self.poly.set_facecolor([
             [1, 0, 0],[0, .5, .5],[0, 1, 0],[.5, 0, .5],[0, 0, 1],[.5, .5, 0]])
 
-
 def Tx(x):
     return pytr.transform_from(np.eye(3), [x, 0, 0])
 
@@ -120,23 +120,23 @@ def T(x, y, z):
     return pytr.transform_from(np.eye(3), [x, y, z])
 
 def Rx(rx):
-    rot = pyr.matrix_from_euler("xyx", rx, 0, 0, extrinsic=False)
+    rot = pyr.matrix_from_euler([rad(rx), 0, 0], 0, 1, 2, extrinsic=False)
     return pytr.transform_from(rot, np.zeros(3))
 
 def Ry(ry):
-    rot = pyr.matrix_from_euler("xyx", 0, ry, 0, extrinsic=False)
+    rot = pyr.matrix_from_euler([0, rad(ry), 0], 0, 1, 2, extrinsic=False)
     return pytr.transform_from(rot, np.zeros(3))
 
 def Rz(rz):
-    rot = pyr.matrix_from_euler("xyx", 0, 0, rz, extrinsic=False)
+    rot = pyr.matrix_from_euler([0, 0, rad(rz)], 0, 1, 2, extrinsic=False)
     return pytr.transform_from(rot, np.zeros(3))
 
 def R(rx, ry, rz):
-    rot = pyr.matrix_from_euler("xyx", rx, ry, rz, extrinsic=False)
+    rot = pyr.matrix_from_euler([rad(rx), rad(ry), rad(rz)], 0, 1, 2, extrinsic=False)
     return pytr.transform_from(rot, np.zeros(3))
 
 def TR(x, y, z, rx, ry, rz):
-    rot = pyr.matrix_from_euler("xyx", rx, ry, rz, extrinsic=False)
+    rot = pyr.matrix_from_euler([rad(rx), rad(ry), rad(rz)], 0, 1, 2, extrinsic=False)
     return pytr.transform_from(rot, [x, y, z])
 
 if __name__ == "__main__":
@@ -178,16 +178,16 @@ if __name__ == "__main__":
     draw_plt(2)
 
     # Animate or update without animation
-    node1.apply_transform(pytr.transform_from(np.eye(3), [0, 0, 2]))
+    node1.apply_transform(Tz(2))
     world.animate(2)
 
-    node1.apply_transform(pytr.transform_from(pyr.matrix_from_euler("xyx", 90, 0, 0, extrinsic=False), np.zeros(3)))
+    node1.apply_transform(Rx(90))
     world.animate(2)
 
-    node2.apply_transform(pytr.transform_from(np.eye(3), [0, 0, 2]))
+    node1.apply_transform(Tz(2))
     world.animate(2)
 
-    node1.apply_transform(pytr.transform_from(pyr.matrix_from_euler("xyx", -90, 0, 0, extrinsic=False), np.zeros(3)))
+    node1.apply_transform(Rx(-90))
     world.animate(2)
 
     input("Press [enter] to exit.")
