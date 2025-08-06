@@ -97,24 +97,26 @@ class Poly3D():
         self.update(parent_matrix44)
 
 class Camera3D(Node3D):
-    def __init__(self, parent, fov_deg=60, aspect=3/4, near=0.1, far=5.0):
+    def __init__(self, parent, hfov=60, aspect=4/3):
         super().__init__(parent)
-        self.fov = np.radians(fov_deg)
+        self.hfov = np.radians(hfov)
+        self.vfov = np.radians(hfov / aspect)
         self.aspect = aspect
-        self.near = near
-        self.far = far
 
     def add_to_axes(self, ax):
         # Visualize a camera frustum as lines in 3D space
-        h = np.tan(self.fov / 2) * self.far
-        w = h * self.aspect
+        # NOTE: using hfov for frustum visualization, and frustum at z=1
+        fov = self.hfov
+        far = 1.0
+        w = np.tan(fov / 2) * far
+        h = w / self.aspect
 
         points = np.array([
             [0, 0, 0],  # camera origin
-            [-w, -h, self.far],
-            [ w, -h, self.far],
-            [ w,  h, self.far],
-            [-w,  h, self.far]
+            [-w, -h, far],
+            [ w, -h, far],
+            [ w,  h, far],
+            [-w,  h, far]
         ])
 
         lines = [
@@ -122,7 +124,7 @@ class Camera3D(Node3D):
             (1, 2), (2, 3), (3, 4), (4, 1)   # box
         ]
 
-        points *= 0.1  # scale down the camera frustum
+        points *= 1  # scale down the camera frustum
         points_h = np.hstack([points, np.ones((5, 1))])
         transformed = (self.transform @ points_h.T).T[:, :3]
 
@@ -133,6 +135,26 @@ class Camera3D(Node3D):
                 [transformed[i, 2], transformed[j, 2]],
                 color="cyan"
             )
+
+    def project_point(self, point_world):
+        """
+        Project a 3D point in world space to 2D image coordinates (normalized)
+        """
+        # Convert to camera space
+        point_world_h = np.append(point_world, 1.0)
+        camera_transform_inv = np.linalg.inv(self.world_transform)
+        point_camera_h = camera_transform_inv @ point_world_h
+        x, y, z = point_camera_h[:3]
+
+        if z <= 0:
+            return None  # Behind the camera
+
+        # Pinhole projection (normalized)
+        x_proj = x / z
+        y_proj = y / z
+
+        return np.array([x_proj, y_proj])
+
 
 # class Quivers():
 #     def __init__(self, length=1, label=None):
