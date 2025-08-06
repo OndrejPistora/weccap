@@ -133,6 +133,19 @@ class Camera3D(Node3D):
                 [transformed[i, 2], transformed[j, 2]],
                 color="cyan"
             )
+
+# class Quivers():
+#     def __init__(self, length=1, label=None):
+
+#         quiver(, color='r', arrow_length_ratio=length)
+#         quiver(*origin, *y_axis, color='g', arrow_length_ratio=length)
+#         quiver(*origin, *z_axis, color='b', arrow_length_ratio=length)
+
+#         if label:
+#             ax.text(*origin, label, fontsize=8)
+
+#     def update
+
 class Cube(Poly3D):
     def __init__(self, parent, size):
         size = size/2
