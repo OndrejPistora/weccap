@@ -15,10 +15,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-pytransform3d = [
-    "pyrr>=0.10.3",
-]
 simulation = [
     "pyquaternion>=0.9.9",
     "pytransform3d>=3.14.2",
+    "pyrr>=0.10.3"
 ]

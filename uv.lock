@@ -630,11 +630,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
-pytransform3d = [
-    { name = "pyrr" },
-]
 simulation = [
     { name = "pyquaternion" },
+    { name = "pyrr" },
     { name = "pytransform3d" },
 ]
 
@@ -647,11 +645,11 @@ requires-dist = [
     { name = "opencv-python" },
     { name = "pseyepy", directory = "../pseyepy" },
     { name = "pyquaternion", marker = "extra == 'simulation'", specifier = ">=0.9.9" },
-    { name = "pyrr", marker = "extra == 'pytransform3d'", specifier = ">=0.10.3" },
+    { name = "pyrr", marker = "extra == 'simulation'", specifier = ">=0.10.3" },
     { name = "pytransform3d", marker = "extra == 'simulation'", specifier = ">=3.14.2" },
     { name = "scipy" },
 ]
-provides-extras = ["pytransform3d", "simulation"]
+provides-extras = ["simulation"]
 
 [[package]]
 name = "werkzeug"

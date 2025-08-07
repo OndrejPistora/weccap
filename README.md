@@ -54,13 +54,20 @@ uv add packagename
 Install optional simulation packages
 
 ```bash
-uv pip sync --extra simulation
+uv pip install .[simulation]
 ```
+
+from lock
+
+```bash
+uv sync --extra simulation
+```
+
 
 Add package to simulation
 
 ```bash
-uv add --optional simulation packagename
+uv add packagename --optional simulation
 ```
 
 ## How to use
