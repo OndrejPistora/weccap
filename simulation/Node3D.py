@@ -20,6 +20,7 @@ class Node3D():
         self.transform = np.eye(4)
         self.world_transform = None
         self.children = []
+        # self.world = parent.world if parent else None
 
     def add_child(self, child):
         self.children.append(child)
@@ -62,9 +63,14 @@ class World3D(Node3D):
     def animate(self, seconds=2, fps=25):
         for t in np.linspace(0, 1, seconds * fps):
             self._update_animation(t)
+            self.project()
             plt.draw()
             plt.pause(1/fps)
         self.update()
+
+    def project(self):
+        for cam, axc in zip(self.cameras, self.camera_axes2d):
+            cam.project(axc, self.cubes)
 
     def add_to_axes(self, ax):
         for child in self.children:
@@ -154,6 +160,20 @@ class Camera3D(Node3D):
         y_proj = y / z
 
         return np.array([x_proj, y_proj])
+    
+    def project(self, axc, cubes):
+        """
+        Project 3D cubes to 2D image coordinates and plot them on the given axes.
+        """
+        # clear
+        for line in axc.lines:
+            line.remove()
+
+        for cube in cubes:
+            for vertex in cube.world_vertices:
+                proj = self.project_point(vertex)
+                if proj is not None:
+                    axc.plot(proj[0], proj[1], 'ro')
 
 
 # class Quivers():
