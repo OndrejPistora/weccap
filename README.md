@@ -40,6 +40,7 @@ yarn install
 ```
 
 ```bash
+cd ui
 yarn run dev
 ```
 
