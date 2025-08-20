@@ -18,7 +18,10 @@ dependencies = [
 simulation = [
     "pyquaternion>=0.9.9",
     "pytransform3d>=3.14.2",
-    "pyrr>=0.10.3"
+    "pyrr>=0.10.3",
+    "pyyaml>=6.0.1",
+    "matplotlib>=3.8.0",
+]
 examples = [
     "pyzmq>=25.1.2",
 ]

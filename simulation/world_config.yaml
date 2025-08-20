@@ -1,0 +1,78 @@
+scene:
+  fps: 25
+  axes_limits:
+    x: [-1, 9]
+    y: [-6, 2]
+    z: [0, 3]
+
+cameras:
+  - name: cam0
+    hfov_deg: 60
+    aspect: 1.3333
+    transform:
+      translate: [3, -5, 0]
+      rotate_euler_deg: [-90, 0, 0]
+  - name: cam1
+    hfov_deg: 60
+    aspect: 1.3333
+    transform:
+      translate: [5, -5, 0]
+      rotate_euler_deg: [-90, 0, 0]
+  - name: cam2
+    hfov_deg: 60
+    aspect: 1.3333
+    transform:
+      translate: [6, -5, 0]
+      rotate_euler_deg: [-90, 0, 0]
+
+nodes:
+  - name: node1
+    initial_transform:
+      translate: [2, 0, 0]
+    children:
+      - name: node2
+        initial_transform:
+          translate: [4, 0, 0]
+      - name: node3
+        initial_transform:
+          translate: [6, 0, 0]
+
+objects:
+  - name: cube0
+    type: cube
+    parent: root
+    size: 1.0
+  - name: cube1
+    type: cube
+    parent: node1
+    size: 1.0
+  - name: cube2
+    type: cube
+    parent: node2
+    size: 1.0
+  - name: cube3
+    type: cube
+    parent: node3
+    size: 1.0
+
+script:
+  - actions:
+      - node: node1
+        rotate_euler_deg: [90, 0, 0]
+    animate_seconds: 1
+  - actions:
+      - node: node1
+        rotate_euler_deg: [0, 90, 0]
+    animate_seconds: 1
+  - actions:
+      - node: node1
+        rotate_euler_deg: [0, 0, 90]
+    animate_seconds: 1
+  - actions:
+      - node: node2
+        rotate_euler_deg: [90, 90, 90]
+    animate_seconds: 1
+  - actions:
+      - node: node3
+        tr_euler_deg: [0, 0, 0, 90, 90, 90]
+    animate_seconds: 1

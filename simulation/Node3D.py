@@ -61,7 +61,8 @@ class World3D(Node3D):
         super().__init__(None)
 
     def animate(self, seconds=2, fps=25):
-        for t in np.linspace(0, 1, seconds * fps):
+        num_steps = max(1, int(round(seconds * fps)))
+        for t in np.linspace(0, 1, num_steps):
             self._update_animation(t)
             self.project()
             plt.draw()
