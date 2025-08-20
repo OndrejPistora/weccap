@@ -62,16 +62,23 @@ def _apply_initial_transform_if_present(node: Node3D, node_def: Dict[str, Any]) 
         apply_initial_transform(node, initial_tr)
 
 
-def _build_nodes_recursive(node_defs: List[Dict[str, Any]], parent: Node3D, node_by_name: Dict[str, Node3D]) -> None:
+def _build_nodes_recursive(node_defs: List[Dict[str, Any]], parent: Node3D, node_by_name: Dict[str, Node3D], cubes: List[Cube]) -> None:
     for nd in node_defs:
         name = nd.get("name")
         node = Node3D(parent)
         if name:
             node_by_name[name] = node
         _apply_initial_transform_if_present(node, nd)
+
+        # Create objects attached to this node (e.g., cubes)
+        for obj in nd.get("objects", []) or []:
+            if obj.get("type") == "cube":
+                size = float(obj.get("size", 1.0))
+                cubes.append(Cube(node, size))
+
         children = nd.get("children", [])
         if isinstance(children, list) and children:
-            _build_nodes_recursive(children, node, node_by_name)
+            _build_nodes_recursive(children, node, node_by_name, cubes)
 
 
 def build_world(cfg: Dict[str, Any]):
@@ -94,19 +101,30 @@ def build_world(cfg: Dict[str, Any]):
     world = World3D()
 
     node_by_name: Dict[str, Node3D] = {"root": world}
-    # Tree-structured nodes
-    node_defs = cfg.get("nodes", [])
-    if isinstance(node_defs, list) and node_defs:
-        _build_nodes_recursive(node_defs, world, node_by_name)
-
+    # Tree-structured nodes and objects. Support either a list of nodes or a single root node (e.g., 'world').
+    node_defs = cfg.get("nodes")
     cubes: List[Cube] = []
+    if isinstance(node_defs, dict):
+        # Treat this dict as the root node definition; apply any initial transform to the world
+        _apply_initial_transform_if_present(world, node_defs)
+        # Create objects attached directly to world
+        for obj in node_defs.get("objects", []) or []:
+            if obj.get("type") == "cube":
+                size = float(obj.get("size", 1.0))
+                cubes.append(Cube(world, size))
+        # Build its children recursively
+        children = node_defs.get("children", [])
+        if isinstance(children, list) and children:
+            _build_nodes_recursive(children, world, node_by_name, cubes)
+    elif isinstance(node_defs, list) and node_defs:
+        _build_nodes_recursive(node_defs, world, node_by_name, cubes)
+
+    # Also support optional top-level objects (attached to world) if provided
     for o in cfg.get("objects", []):
         if o.get("type") != "cube":
             continue
-        parent_name = o.get("parent")
-        parent = node_by_name.get(parent_name, world)
         size = float(o.get("size", 1.0))
-        cubes.append(Cube(parent, size))
+        cubes.append(Cube(world, size))
 
     cameras: List[Camera3D] = []
     camera_axes2d = []
