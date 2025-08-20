@@ -319,4 +319,7 @@ class MocapSystem:
             self.socketio.emit("mode-change", self.capture_mode)
             return
         else:
-            self.socketio.emit("mode-change-failure", "Mode change failed, cannot go from \"{readable_modes[self.capture_mode]}\" to \"{readable_modes[self.target_mode]}\"" )
+            self.socketio.emit(
+                "mode-change-failure",
+                f"Mode change failed, cannot go from \"{readable_modes[self.capture_mode]}\" to \"{readable_modes[target_mode]}\"",
+            )
