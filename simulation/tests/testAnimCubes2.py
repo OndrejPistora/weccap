@@ -6,6 +6,9 @@ from pyquaternion import Quaternion
 from Node3D import Node3D, World3D, Cube, Camera3D, draw_plt, Tx, Ty, Tz, Rx, Ry, Rz, T, R, TR 
 from helpers import delay
 
+def delay(seconds):
+    time.sleep(seconds)
+
 if __name__ == "__main__":
     # Create the figure and 3D axes
     fig = plt.figure(figsize=(15, 9))
