@@ -401,22 +401,57 @@ class WorldCLI(cmd.Cmd):
         else:
             print("No paused animation to resume")
     
+    def do_tree(self, arg):
+        """Show only the node hierarchy tree."""
+        print("\nWorld Structure:")
+        self._print_tree(self.world, "", is_last=True)
+    
     def do_list(self, arg):
-        """List all nodes and objects."""
-        print("\nNodes:")
-        for name, node in self.node_by_name.items():
-            print(f"  {name}: {type(node).__name__}")
+        """List all nodes and objects in tree format."""
+        print("\nWorld Structure:")
+        self._print_tree(self.world, "", is_last=True)
         
-        print(f"\nCubes: {len(self.cubes)}")
-        print(f"Cameras: {len(self.cameras)}")
+        print(f"\nSummary:")
+        print(f"  Cubes: {len(self.cubes)}")
+        print(f"  Cameras: {len(self.cameras)}")
         
         # Show animation state
         if self.animation_running and not self.animation_paused:
-            print("Animation: Running")
+            print("  Animation: Running")
         elif self.animation_paused:
-            print("Animation: Paused")
+            print("  Animation: Paused")
         else:
-            print("Animation: Stopped")
+            print("  Animation: Stopped")
+    
+    def _print_tree(self, node: Node3D, prefix: str, is_last: bool):
+        """Recursively print the node tree with proper indentation."""
+        # Get node name (try to find it in node_by_name)
+        node_name = "root"
+        for name, n in self.node_by_name.items():
+            if n is node:
+                node_name = name
+                break
+        
+        # Print current node
+        connector = "└── " if is_last else "├── "
+        print(f"{prefix}{connector}{node_name}: {type(node).__name__}")
+        
+        # Print objects attached to this node
+        objects = []
+        for cube in self.cubes:
+            if hasattr(cube, 'parent') and cube.parent is node:
+                objects.append(cube)
+        
+        for i, obj in enumerate(objects):
+            obj_connector = "└── " if i == len(objects) - 1 else "├── "
+            obj_prefix = prefix + ("    " if is_last else "│   ")
+            print(f"{obj_prefix}{obj_connector}{type(obj).__name__}")
+        
+        # Print children
+        children = [n for n in self.node_by_name.values() if hasattr(n, 'parent') and n.parent is node]
+        for i, child in enumerate(children):
+            child_prefix = prefix + ("    " if is_last else "│   ")
+            self._print_tree(child, child_prefix, i == len(children) - 1)
     
     def do_save(self, arg):
         """Save current world state to YAML: save <filename>"""
