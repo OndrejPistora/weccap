@@ -26,33 +26,32 @@ cameras:
       rotate_euler_deg: [-90, 0, 0]
 
 nodes:
-  world:
-    objects:
-      - name: cube0
-        type: cube
-        size: 1.0
-    children:
-      - name: node1
-        initial_transform:
-          translate: [2, 0, 0]
-        objects:
-          - name: cube1
-            type: cube
-            size: 1.0
-      - name: node2
-        initial_transform:
-          translate: [4, 0, 0]
-        objects:
-          - name: cube2
-            type: cube
-            size: 1.0
-      - name: node3
-        initial_transform:
-          translate: [6, 0, 0]
-        objects:
-          - name: cube3
-            type: cube
-            size: 1.0
+  objects:
+    - name: cube0
+      type: cube
+      size: 1.0
+  children:
+    - name: node1
+      initial_transform:
+        translate: [2, 0, 0]
+      objects:
+        - name: cube1
+          type: cube
+          size: 1.0
+    - name: node2
+      initial_transform:
+        translate: [4, 0, 0]
+      objects:
+        - name: cube2
+          type: cube
+          size: 1.0
+    - name: node3
+      initial_transform:
+        translate: [6, 0, 0]
+      objects:
+        - name: cube3
+          type: cube
+          size: 1.0
 
 script:
   - actions:

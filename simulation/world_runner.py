@@ -65,9 +65,11 @@ def _apply_initial_transform_if_present(node: Node3D, node_def: Dict[str, Any]) 
 def _build_nodes_recursive(node_defs: List[Dict[str, Any]], parent: Node3D, node_by_name: Dict[str, Node3D], cubes: List[Cube]) -> None:
     for nd in node_defs:
         name = nd.get("name")
+        print(f"Creating node with name: '{name}'")
         node = Node3D(parent)
         if name:
             node_by_name[name] = node
+            print(f"Added node '{name}' to node_by_name. Current keys: {list(node_by_name.keys())}")
         _apply_initial_transform_if_present(node, nd)
 
         # Create objects attached to this node (e.g., cubes)
@@ -103,8 +105,11 @@ def build_world(cfg: Dict[str, Any]):
     node_by_name: Dict[str, Node3D] = {"root": world}
     # Tree-structured nodes and objects. Support either a list of nodes or a single root node (e.g., 'world').
     node_defs = cfg.get("nodes")
+    print(f"node_defs type: {type(node_defs)}")
+    print(f"node_defs content: {node_defs}")
     cubes: List[Cube] = []
     if isinstance(node_defs, dict):
+        print("Treating node_defs as root node definition")
         # Treat this dict as the root node definition; apply any initial transform to the world
         _apply_initial_transform_if_present(world, node_defs)
         # Create objects attached directly to world
@@ -114,10 +119,17 @@ def build_world(cfg: Dict[str, Any]):
                 cubes.append(Cube(world, size))
         # Build its children recursively
         children = node_defs.get("children", [])
+        print(f"Children from root: {children}")
         if isinstance(children, list) and children:
+            print("Calling _build_nodes_recursive with children")
             _build_nodes_recursive(children, world, node_by_name, cubes)
+        else:
+            print("No children or children is not a list")
     elif isinstance(node_defs, list) and node_defs:
+        print("Treating node_defs as list of nodes")
         _build_nodes_recursive(node_defs, world, node_by_name, cubes)
+    else:
+        print("No node_defs found or node_defs is empty")
 
     # Also support optional top-level objects (attached to world) if provided
     for o in cfg.get("objects", []):
@@ -176,12 +188,16 @@ def run_from_config(cfg_path: str) -> None:
     cfg = load_config(cfg_path)
     world, fig, ax, node_by_name = build_world(cfg)
 
+    # Debug: Print what nodes were built
+    print(f"Built nodes: {list(node_by_name.keys())}")
+    
     # Ensure referenced nodes in script exist
     for step in cfg.get("script", []):
         for act in step.get("actions", []):
             ref = act.get("node")
             if ref is not None:
-                assert ref in node_by_name, f"Node '{ref}' referenced in script but not defined"
+                print(f"Checking reference to node: '{ref}'")
+                assert ref in node_by_name, f"Node '{ref}' referenced in script but not defined. Available nodes: {list(node_by_name.keys())}"
 
     # Name cameras for scripting if needed
     for i, cam in enumerate(getattr(world, "cameras", [])):
