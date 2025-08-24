@@ -5,25 +5,35 @@ scene:
     y: [-6, 2]
     z: [0, 3]
 
+# Global camera defaults (applied to all cameras unless overridden)
 cameras:
-  - name: cam0
+  defaults:
     hfov_deg: 60
     aspect: 1.3333
-    transform:
-      translate: [3, -5, 0]
-      rotate_euler_deg: [-90, 0, 0]
-  - name: cam1
-    hfov_deg: 60
-    aspect: 1.3333
-    transform:
-      translate: [5, -5, 0]
-      rotate_euler_deg: [-90, 0, 0]
-  - name: cam2
-    hfov_deg: 60
-    aspect: 1.3333
-    transform:
-      translate: [6, -5, 0]
-      rotate_euler_deg: [-90, 0, 0]
+  
+  # Individual camera definitions
+  list:
+    - name: cam0
+      # Uses defaults: hfov_deg: 60, aspect: 1.3333
+      transform:
+        translate: [3, -5, 0]
+        rotate_euler_deg: [-90, 0, 0]
+    
+    - name: cam1
+      # Override default hfov
+      hfov_deg: 45
+      # Uses default aspect: 1.3333
+      transform:
+        translate: [5, -5, 0]
+        rotate_euler_deg: [-90, 0, 0]
+    
+    - name: cam2
+      # Override both defaults
+      hfov_deg: 90
+      aspect: 16/9
+      transform:
+        translate: [6, -5, 0]
+        rotate_euler_deg: [-90, 0, 0]
 
 nodes:
   objects:

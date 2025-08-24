@@ -138,10 +138,31 @@ def build_world(cfg: Dict[str, Any]):
         size = float(o.get("size", 1.0))
         cubes.append(Cube(world, size))
 
+    # Load cameras
     cameras: List[Camera3D] = []
     camera_axes2d = []
-    for idx, c in enumerate(cfg.get("cameras", [])):
-        cam = Camera3D(world, hfov=float(c.get("hfov_deg", 60)), aspect=float(c.get("aspect", 4 / 3)))
+    
+    # Get camera defaults
+    camera_defaults = cfg.get("cameras", {}).get("defaults", {})
+    default_hfov = float(camera_defaults.get("hfov_deg", 60))
+    default_aspect = float(camera_defaults.get("aspect", 4/3))
+    
+    # Load individual cameras
+    camera_list = cfg.get("cameras", {}).get("list", [])
+    if not camera_list:
+        # Fallback to old format for backward compatibility
+        camera_list = cfg.get("cameras", [])
+        if isinstance(camera_list, list):
+            # Old format - no defaults
+            default_hfov = 60
+            default_aspect = 4/3
+    
+    for idx, c in enumerate(camera_list):
+        # Use defaults unless overridden
+        hfov = float(c.get("hfov_deg", default_hfov))
+        aspect = float(c.get("aspect", default_aspect))
+        
+        cam = Camera3D(world, hfov=hfov, aspect=aspect)
         tr = c.get("transform", {})
         apply_initial_transform(cam, tr)
         cam.add_to_axes(ax)
