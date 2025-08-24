@@ -160,7 +160,19 @@ def build_world(cfg: Dict[str, Any]):
     for idx, c in enumerate(camera_list):
         # Use defaults unless overridden
         hfov = float(c.get("hfov_deg", default_hfov))
-        aspect = float(c.get("aspect", default_aspect))
+        
+        # Handle aspect ratio - could be a fraction string like "16/9"
+        aspect_raw = c.get("aspect", default_aspect)
+        if isinstance(aspect_raw, str) and "/" in aspect_raw:
+            # Convert fraction string to float (e.g., "16/9" -> 1.777...)
+            try:
+                num, denom = aspect_raw.split("/")
+                aspect = float(num) / float(denom)
+            except (ValueError, ZeroDivisionError):
+                print(f"Warning: Invalid aspect ratio '{aspect_raw}', using default {default_aspect}")
+                aspect = default_aspect
+        else:
+            aspect = float(aspect_raw)
         
         cam = Camera3D(world, hfov=hfov, aspect=aspect)
         tr = c.get("transform", {})

@@ -32,26 +32,36 @@ class WorldCLI(cmd.Cmd):
         self.animation_thread = None
         self.command_queue = queue.Queue()
         
-        # Load initial config if provided
+        # Try to setup matplotlib, but don't fail if it doesn't work
+        self.matplotlib_available = False
+        try:
+            # Setup matplotlib FIRST (before loading config)
+            self.fig = plt.figure(figsize=(15, 9))
+            self.ax = self.fig.add_subplot(221, projection="3d")
+            plt.ion()
+            
+            # Set initial plot limits
+            self.ax.set_xlim([-1, 9])
+            self.ax.set_ylim([-6, 2])
+            self.ax.set_zlim([0, 3])
+            self.ax.set_aspect("equal", adjustable="box")
+            self.ax.set_xlabel("X")
+            self.ax.set_ylabel("Y")
+            self.ax.set_zlabel("Z")
+            
+            self.matplotlib_available = True
+            print("✓ 3D visualization enabled")
+        except Exception as e:
+            print(f"⚠ 3D visualization disabled: {e}")
+            print("  CLI will work in terminal-only mode")
+        
+        # Load initial config if provided (AFTER matplotlib is set up)
         if config_path:
             self.load_config(config_path)
         
-        # Setup matplotlib
-        self.fig = plt.figure(figsize=(15, 9))
-        self.ax = self.fig.add_subplot(221, projection="3d")
-        plt.ion()
-        
-        # Set initial plot limits
-        self.ax.set_xlim([-1, 9])
-        self.ax.set_ylim([-6, 2])
-        self.ax.set_zlim([0, 3])
-        self.ax.set_aspect("equal", adjustable="box")
-        self.ax.set_xlabel("X")
-        self.ax.set_ylabel("Y")
-        self.ax.set_zlabel("Z")
-        
-        # Update display
-        self.update_display()
+        # Update display if matplotlib is available
+        if self.matplotlib_available:
+            self.update_display()
     
     def load_config(self, config_path: str):
         """Load world configuration from YAML file."""
@@ -82,7 +92,19 @@ class WorldCLI(cmd.Cmd):
             for c in camera_list:
                 # Use defaults unless overridden
                 hfov = float(c.get("hfov_deg", default_hfov))
-                aspect = float(c.get("aspect", default_aspect))
+                
+                # Handle aspect ratio - could be a fraction string like "16/9"
+                aspect_raw = c.get("aspect", default_aspect)
+                if isinstance(aspect_raw, str) and "/" in aspect_raw:
+                    # Convert fraction string to float (e.g., "16/9" -> 1.777...)
+                    try:
+                        num, denom = aspect_raw.split("/")
+                        aspect = float(num) / float(denom)
+                    except (ValueError, ZeroDivisionError):
+                        print(f"Warning: Invalid aspect ratio '{aspect_raw}', using default {default_aspect}")
+                        aspect = default_aspect
+                else:
+                    aspect = float(aspect_raw)
                 
                 cam = Camera3D(self.world, hfov=hfov, aspect=aspect)
                 tr = c.get("transform", {})
@@ -90,7 +112,10 @@ class WorldCLI(cmd.Cmd):
                 self.cameras.append(cam)
             
             print(f"Loaded config from {config_path}")
-            self.update_display()
+            if self.matplotlib_available:
+                self.update_display()
+            else:
+                print("✓ World loaded successfully (terminal mode)")
             
         except Exception as e:
             print(f"Error loading config: {e}")
@@ -135,6 +160,10 @@ class WorldCLI(cmd.Cmd):
     
     def update_display(self):
         """Update the matplotlib display."""
+        if not self.matplotlib_available:
+            print("Matplotlib is not available. Cannot update display.")
+            return
+
         self.ax.clear()
         self.ax.set_xlim([-1, 9])
         self.ax.set_ylim([-6, 2])
@@ -423,6 +452,34 @@ class WorldCLI(cmd.Cmd):
         else:
             print("  Animation: Stopped")
     
+    def do_status(self, arg):
+        """Show current world status in terminal-friendly format."""
+        print("\n" + "="*50)
+        print("WORLD STATUS")
+        print("="*50)
+        
+        # Show tree structure
+        print("\n🌳 World Structure:")
+        self._print_tree_terminal(self.world, "", is_last=True)
+        
+        # Show animation state
+        print(f"\n🎬 Animation State:")
+        if self.animation_running and not self.animation_paused:
+            print("  ▶️  Running")
+        elif self.animation_paused:
+            print("  ⏸️  Paused")
+        else:
+            print("  ⏹️  Stopped")
+        
+        # Show matplotlib status
+        print(f"\n🖥️  Visualization:")
+        if self.matplotlib_available:
+            print("  ✓ 3D window available")
+        else:
+            print("  ⚠ Terminal-only mode")
+        
+        print("="*50)
+    
     def _print_tree(self, node: Node3D, prefix: str, is_last: bool):
         """Recursively print the node tree with proper indentation."""
         # Get node name (try to find it in node_by_name)
@@ -452,6 +509,36 @@ class WorldCLI(cmd.Cmd):
         for i, child in enumerate(children):
             child_prefix = prefix + ("    " if is_last else "│   ")
             self._print_tree(child, child_prefix, i == len(children) - 1)
+    
+    def _print_tree_terminal(self, node: Node3D, prefix: str, is_last: bool):
+        """Print tree structure in terminal-friendly format."""
+        # Get node name
+        node_name = "root"
+        for name, n in self.node_by_name.items():
+            if n is node:
+                node_name = name
+                break
+        
+        # Print current node
+        connector = "└── " if is_last else "├── "
+        print(f"{prefix}{connector}{node_name}: {type(node).__name__}")
+        
+        # Print objects attached to this node
+        objects = []
+        for cube in self.cubes:
+            if hasattr(cube, 'parent') and cube.parent is node:
+                objects.append(cube)
+        
+        for i, obj in enumerate(objects):
+            obj_connector = "└── " if i == len(objects) - 1 else "├── "
+            obj_prefix = prefix + ("    " if is_last else "│   ")
+            print(f"{obj_prefix}{obj_connector}{type(obj).__name__}")
+        
+        # Print children
+        children = [n for n in self.node_by_name.values() if hasattr(n, 'parent') and n.parent is node]
+        for i, child in enumerate(children):
+            child_prefix = prefix + ("    " if is_last else "│   ")
+            self._print_tree_terminal(child, child_prefix, i == len(children) - 1)
     
     def do_save(self, arg):
         """Save current world state to YAML: save <filename>"""

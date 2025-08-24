@@ -252,7 +252,9 @@ stop                         # Stop animation completely
 ### Utilities
 
 ```bash
-list                        # Show all nodes and objects
+status                      # Show world status in terminal-friendly format
+list                        # Show all nodes, objects, and animation state
+tree                        # Show only the node hierarchy tree
 save <filename>             # Save current world to YAML
 quit                        # Exit CLI
 ```
