@@ -15,6 +15,7 @@ from matplotlib.animation import FuncAnimation
 import threading
 import queue
 import numpy as np
+import pytransform3d.transformations as pytr
 
 class WorldCLI(cmd.Cmd):
     intro = 'Welcome to the World Simulation CLI. Type help or ? to list commands.\n'
@@ -260,10 +261,11 @@ class WorldCLI(cmd.Cmd):
         self.update_display()
     
     def do_move(self, arg):
-        """Move a node: move <node_name> <x> <y> <z>"""
+        """Plan a move for a node: move <node_name> <x> <y> <z>"""
         args = arg.split()
         if len(args) < 4:
             print("Usage: move <node_name> <x> <y> <z>")
+            print("  This plans a move. Use 'animate' to execute it.")
             return
         
         node_name = args[0]
@@ -278,16 +280,22 @@ class WorldCLI(cmd.Cmd):
             return
         
         node = self.node_by_name[node_name]
-        node.set_transform(T(x, y, z))
         
-        print(f"Moved '{node_name}' to ({x}, {y}, {z})")
-        self.update_display()
+        # Plan the move by setting the target transform
+        move_transform = T(x, y, z)
+        # Apply move to current transform to get target
+        target_transform = pytr.concat(move_transform, node.transform)
+        node.transform = target_transform
+        
+        print(f"Planned move for '{node_name}' by ({x}, {y}, {z})")
+        print(f"  Use 'animate {node_name}' to execute the planned transformation")
     
     def do_rotate(self, arg):
-        """Rotate a node: rotate <node_name> <rx> <ry> <rz> (degrees)"""
+        """Plan a rotation for a node: rotate <node_name> <rx> <ry> <rz>"""
         args = arg.split()
         if len(args) < 4:
             print("Usage: rotate <node_name> <rx> <ry> <rz>")
+            print("  This plans a rotation. Use 'animate' to execute it.")
             return
         
         node_name = args[0]
@@ -302,10 +310,15 @@ class WorldCLI(cmd.Cmd):
             return
         
         node = self.node_by_name[node_name]
-        node.apply_transform(R(rx, ry, rz))
         
-        print(f"Rotated '{node_name}' by ({rx}, {ry}, {rz}) degrees")
-        self.update_display()
+        # Plan the rotation by setting the target transform
+        rotate_transform = R(rx, ry, rz)
+        # Apply rotation to current transform to get target
+        target_transform = pytr.concat(rotate_transform, node.transform)
+        node.transform = target_transform
+        
+        print(f"Planned rotation for '{node_name}' by ({rx}, {ry}, {rz}) degrees")
+        print(f"  Use 'animate {node_name}' to execute the planned transformation")
     
     def do_transform(self, arg):
         """Apply transform to node: transform <node_name> <x> <y> <z> <rx> <ry> <rz>"""
@@ -333,43 +346,58 @@ class WorldCLI(cmd.Cmd):
         self.update_display()
     
     def do_animate(self, arg):
-        """Animate a node: animate <node_name> <seconds> <rx> <ry> <rz>"""
+        """Execute planned transformations: animate <node_name> [duration_seconds]"""
         args = arg.split()
-        if len(args) < 5:
-            print("Usage: animate <node_name> <seconds> <rx> <ry> <rz>")
+        if len(args) < 1:
+            print("Usage: animate <node_name> [duration_seconds]")
+            print("  If duration is not supplied, animation is instant")
             return
         
         node_name = args[0]
         try:
-            seconds = float(args[1])
-            rx, ry, rz = float(args[2]), float(args[3]), float(args[4])
+            duration = float(args[1]) if len(args) > 1 else 0.0  # Default to instant
         except ValueError:
-            print("All values must be numbers")
+            print("Duration must be a number")
             return
         
         if node_name not in self.node_by_name:
             print(f"Node '{node_name}' not found")
             return
         
+        node = self.node_by_name[node_name]
+        
+        if duration <= 0:
+            # Instant animation - just update the world
+            self.world.update()
+            print(f"Instantly executed planned transformation for '{node_name}'")
+            if self.matplotlib_available:
+                self.update_display()
+            return
+        
+        # Timed animation using the node's built-in system
         if self.animation_running:
             print("Animation already running. Use 'stop' first.")
             return
         
         self.animation_running = True
-        self.animation_paused = False # Ensure paused is False when starting
+        self.animation_paused = False
         self.animation_thread = threading.Thread(
-            target=self._run_animation,
-            args=(node_name, seconds, rx, ry, rz)
+            target=self._run_node_animation,
+            args=(node_name, duration)
         )
         self.animation_thread.start()
         
-        print(f"Started animation of '{node_name}' for {seconds}s with rotation ({rx}, {ry}, {rz})")
+        print(f"Started animation of '{node_name}' for {duration}s")
+        print(f"  Executing planned transformation...")
     
-    def _run_animation(self, node_name: str, seconds: float, rx: float, ry: float, rz: float):
-        """Run animation in background thread."""
+    def _run_node_animation(self, node_name: str, seconds: float):
+        """Run animation in background thread using Node3D's built-in system."""
         node = self.node_by_name[node_name]
         fps = 25
         frames = int(seconds * fps)
+        
+        # Store the starting transform for animation
+        start_transform = node.transform.copy()
         
         for i in range(frames):
             if not self.animation_running:
@@ -382,16 +410,15 @@ class WorldCLI(cmd.Cmd):
                     return  # Animation was stopped while paused
             
             t = i / frames
-            # Interpolate rotation
-            current_rx = rx * t
-            current_ry = ry * t
-            current_rz = rz * t
-            
-            node.set_transform(R(current_rx, current_ry, current_rz))
+            # Use the node's built-in animation system
+            node._update_animation(t)
             
             # Update display in main thread
             self.command_queue.put(("update", None))
             time.sleep(1/fps)
+        
+        # Animation completed - update the world
+        self.world.update()
         
         # Animation completed
         self.animation_running = False
@@ -452,6 +479,28 @@ class WorldCLI(cmd.Cmd):
         else:
             print("  Animation: Stopped")
     
+    def do_planned(self, arg):
+        """Show planned transformations for all nodes."""
+        planned_nodes = []
+        for name, node in self.node_by_name.items():
+            if name != "root" and hasattr(node, 'start_trsf') and node.start_trsf is not None:
+                # Check if there's a planned transformation (different from start)
+                if not np.array_equal(node.transform, node.start_trsf):
+                    planned_nodes.append(name)
+        
+        if not planned_nodes:
+            print("No planned transformations")
+            return
+        
+        print("\n📋 Planned Transformations:")
+        for node_name in planned_nodes:
+            node = self.node_by_name[node_name]
+            # Extract position from transform matrix
+            start_pos = node.start_trsf[:3, 3]
+            target_pos = node.transform[:3, 3]
+            print(f"  {node_name}: {start_pos} → {target_pos}")
+            print(f"    Use 'animate {node_name}' to execute")
+    
     def do_status(self, arg):
         """Show current world status in terminal-friendly format."""
         print("\n" + "="*50)
@@ -470,6 +519,21 @@ class WorldCLI(cmd.Cmd):
             print("  ⏸️  Paused")
         else:
             print("  ⏹️  Stopped")
+        
+        # Show planned transformations
+        planned_nodes = []
+        for name, node in self.node_by_name.items():
+            if name != "root" and hasattr(node, 'start_trsf') and node.start_trsf is not None:
+                # Check if there's a planned transformation (different from start)
+                if not np.array_equal(node.transform, node.start_trsf):
+                    planned_nodes.append(name)
+        
+        if planned_nodes:
+            print(f"\n📋 Planned Transformations: {len(planned_nodes)}")
+            for node_name in planned_nodes:
+                print(f"  • {node_name}")
+        else:
+            print(f"\n📋 Planned Transformations: None")
         
         # Show matplotlib status
         print(f"\n🖥️  Visualization:")

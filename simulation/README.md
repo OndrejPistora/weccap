@@ -203,10 +203,10 @@ add_camera wide_cam 90 16/9 # Add wide-angle camera
 ### Transformations
 
 ```bash
-# Move a node to absolute position
+# Plan a move for a node (relative to current position)
 move <node_name> <x> <y> <z>
 
-# Rotate a node
+# Plan a rotation for a node (relative to current orientation)
 rotate <node_name> <rx> <ry> <rz>
 
 # Apply combined transform
@@ -217,8 +217,8 @@ reset <node_name> [initial|identity]  # Reset to initial config or identity
 reset_all                              # Reset all nodes to identity
 
 # Examples:
-move node1 3 0 1                      # Move node1 to (3, 0, 1)
-rotate node1 0 90 0                   # Rotate node1 90° around Y-axis
+move node1 1 0 0                      # Plan move by (1, 0, 0) from current position
+rotate node1 0 90 0                   # Plan rotation 90° around Y-axis from current rotation
 transform node1 1 2 3 45 0 0          # Move to (1,2,3) and rotate 45° around X
 reset node1 initial                    # Reset node1 to its initial config position
 reset node1 identity                   # Reset node1 to origin with no rotation
@@ -228,8 +228,8 @@ reset_all                              # Reset all nodes to origin
 ### Animation
 
 ```bash
-# Animate a node
-animate <node_name> <seconds> <rx> <ry> <rz>
+# Execute planned transformations
+animate <node_name> [duration_seconds]
 
 # Control animation
 pause                        # Pause current animation
@@ -237,10 +237,25 @@ resume                       # Resume paused animation
 stop                         # Stop animation completely
 
 # Examples:
-animate node1 2 0 90 0      # Rotate node1 90° around Y-axis over 2 seconds
+animate node1                # Instantly execute planned transformations
+animate node1 3              # Execute planned transformations over 3 seconds
 pause                        # Pause the animation
 resume                       # Resume from where it was paused
 stop                         # Stop animation completely
+```
+
+### Planning
+
+```bash
+# Show planned transformations
+planned                      # List all planned transformations
+clear_planned                # Clear all planned transformations
+
+# Workflow:
+move node1 1 0 0            # Plan a move
+rotate node1 0 90 0         # Plan a rotation
+planned                      # See what's planned
+animate node1 2              # Execute over 2 seconds
 ```
 
 **Animation States:**
@@ -270,7 +285,7 @@ python simulation/world_cli.py
 # Create a moving cube
 add_node cube_node
 add_cube cube_node 1.0
-animate cube_node 3 0 360 0  # Full rotation over 3 seconds
+animate cube_node 0 360 0 3      # Full rotation over 3 seconds
 ```
 
 ### 2. Multi-Camera Setup
@@ -299,8 +314,8 @@ add_node hand arm
 add_cube hand 0.3
 
 # Animate the arm
-animate arm 2 0 90 0       # Rotate 90° around Y
-animate hand 1 0 0 45      # Rotate hand 45° around Z
+animate arm 0 90 0 2             # Rotate 90° around Y over 2 seconds
+animate hand 0 0 45               # Instantly rotate hand 45° around Z
 ```
 
 ## Integration with WECCAP
